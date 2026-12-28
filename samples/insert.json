@@ -1,0 +1,32 @@
+{
+  "before": null,
+  "after": {
+    "id": 6,
+    "name": "Fin Hart",
+    "email": "fin@example.com",
+    "updated_at": "2026-12-27T13:33:06.786006Z"
+  },
+  "source": {
+    "version": "3.8.0.Final",
+    "connector": "postgresql",
+    "name": "shop",
+    "ts_ms": 1798378386799,
+    "snapshot": "false",
+    "db": "shop",
+    "sequence": "[null,\"29809728\"]",
+    "ts_us": 1798378386799220,
+    "ts_ns": 1798378386799220000,
+    "schema": "public",
+    "table": "customers",
+    "txId": 773,
+    "lsn": 29809728,
+    "xmin": null,
+    "origin": null,
+    "origin_lsn": null
+  },
+  "transaction": null,
+  "op": "c",
+  "ts_ms": 1798378387359,
+  "ts_us": 1798378387359583,
+  "ts_ns": 1798378387359583591
+}
