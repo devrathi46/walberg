@@ -41,11 +41,19 @@ This stage uses:
 
    `kafka` and `postgres` should show `(healthy)`. `connect` should show `running`.
 
-4. Register the Debezium connector:
+4. Wait until the Connect REST API answers. It can take about a minute after `up -d`. This should print `[]`:
+
+   ```bash
+   curl localhost:8083/connectors
+   ```
+
+   Then register the Debezium connector:
 
    ```bash
    bash scripts/register-connector.sh
    ```
+
+   If the script fails with `curl: (56)`, Connect is still starting. Wait and run it again.
 
 5. Check that the connector and its task are running:
 
