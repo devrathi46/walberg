@@ -43,8 +43,12 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
       # Do not wait for other consumers to join before assigning partitions.
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topic data and KRaft metadata live here. This folder is a volume, so it survives `docker compose down`.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
       - "9092:9092"
+    volumes:
+      - kafkadata:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:29092 > /dev/null 2>&1"]
       interval: 5s
@@ -73,3 +77,4 @@ services:
 
 volumes:
   pgdata:
+  kafkadata:

@@ -119,8 +119,8 @@ A delete produces two messages. The second has a null value, called a **tombston
 ## Stopping and cleaning up
 
 - `docker compose stop` pauses the containers and keeps all data.
-- `docker compose down` removes the containers and keeps the `pgdata` volume.
-- `docker compose down -v` also deletes the volume, so all database data is lost. Only use it when you want a clean start.
+- `docker compose down` removes the containers and keeps the `pgdata` (Postgres) and `kafkadata` (Kafka topics and connector config) volumes.
+- `docker compose down -v` also deletes both volumes. Postgres data, Kafka topics and the registered connector are all lost. Only use it when you want a clean start, and then run the register step again.
 
 ## Troubleshooting
 
