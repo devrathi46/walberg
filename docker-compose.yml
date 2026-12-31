@@ -75,6 +75,20 @@ services:
     ports:
       - "8083:8083"
 
+  # Object storage for Iceberg data files, with an S3-compatible API on port 8333.
+  # "mini" runs everything in one process. The Iceberg REST catalog and the Lance server are turned off.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    command: >
+      mini -dir=/data -ip=seaweedfs -s3.port=8333
+      -s3.port.iceberg=0 -s3.port.lance=0
+    ports:
+      # Bound to this Mac only. The S3 API has no login in this local setup.
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweeddata:/data
+
 volumes:
   pgdata:
   kafkadata:
+  seaweeddata:

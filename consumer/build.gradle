@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Kafka client library: connects to the broker and reads topics.
+    implementation 'org.apache.kafka:kafka-clients:4.4.0'
+    // JSON parser: turns event text into a tree we can read.
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.1'
+
+    // Iceberg 1.12.0: table API and catalog (iceberg-core), rows (iceberg-data),
+    // Parquet files (iceberg-parquet), and S3 file access (iceberg-aws and its bundle).
+    implementation 'org.apache.iceberg:iceberg-core:1.12.0'
+    implementation 'org.apache.iceberg:iceberg-data:1.12.0'
+    implementation 'org.apache.iceberg:iceberg-parquet:1.12.0'
+    implementation 'org.apache.iceberg:iceberg-aws:1.12.0'
+    implementation 'org.apache.iceberg:iceberg-aws-bundle:1.12.0'
+    // iceberg-parquet declares Parquet as runtime-only, so the compiler needs this one
+    // for the MessageType class. Same version iceberg-parquet uses.
+    implementation 'org.apache.parquet:parquet-column:1.17.1'
+    // Parquet's writer takes Hadoop's Configuration class, even though we never call Hadoop directly.
+    // Runtime-only: it is needed when the program runs, not when it compiles.
+    runtimeOnly 'org.apache.hadoop:hadoop-common:3.4.2'
+
+    // JDBC driver: the JDBC catalog talks to Postgres through it.
+    runtimeOnly 'org.postgresql:postgresql:42.7.15'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// The code is written for Java 21. The installed JDK is newer, so `release` keeps the output at 21.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+application {
+    mainClass = 'walberg.Main'
+}

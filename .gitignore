@@ -1,1 +1,6 @@
 .env
+
+# Gradle build output and cache
+consumer/.gradle/
+consumer/build/
+.venv/
