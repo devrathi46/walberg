@@ -2,6 +2,7 @@ package walberg;
 
 import java.io.IOException;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -30,6 +31,7 @@ public class TableWriter {
     public static final String CATALOG_NAME = "walberg";
     private static final Namespace SHOP = Namespace.of("shop");
     private static final TableIdentifier CUSTOMERS = TableIdentifier.of(SHOP, "customers");
+    private static final TableIdentifier ORDERS = TableIdentifier.of(SHOP, "orders");
 
     // Same columns as the Postgres table, plus _lsn and _op for later steps.
     public static final Schema CUSTOMERS_SCHEMA = new Schema(
@@ -39,6 +41,17 @@ public class TableWriter {
             Types.NestedField.optional(4, "updated_at", Types.TimestampType.withZone()),
             Types.NestedField.optional(5, "_lsn", Types.LongType.get()),
             Types.NestedField.optional(6, "_op", Types.StringType.get()));
+
+    // Same columns as the Postgres orders table, plus _lsn and _op.
+    // amount is a decimal, never a double, so money is exact.
+    public static final Schema ORDERS_SCHEMA = new Schema(
+            Types.NestedField.required(1, "id", Types.IntegerType.get()),
+            Types.NestedField.optional(2, "customer_id", Types.IntegerType.get()),
+            Types.NestedField.optional(3, "amount", Types.DecimalType.of(10, 2)),
+            Types.NestedField.optional(4, "status", Types.StringType.get()),
+            Types.NestedField.optional(5, "updated_at", Types.TimestampType.withZone()),
+            Types.NestedField.optional(6, "_lsn", Types.LongType.get()),
+            Types.NestedField.optional(7, "_op", Types.StringType.get()));
 
     private final Catalog catalog;
 
@@ -63,16 +76,25 @@ public class TableWriter {
 
     /** Creates shop.customers if it does not exist, and returns it. */
     public Table createCustomersIfMissing() {
+        return createIfMissing(CUSTOMERS, CUSTOMERS_SCHEMA);
+    }
+
+    /** Creates shop.orders if it does not exist, and returns it. */
+    public Table createOrdersIfMissing() {
+        return createIfMissing(ORDERS, ORDERS_SCHEMA);
+    }
+
+    private Table createIfMissing(TableIdentifier id, Schema schema) {
         if (catalog instanceof SupportsNamespaces namespaces && !namespaces.namespaceExists(SHOP)) {
             namespaces.createNamespace(SHOP);
         }
-        if (!catalog.tableExists(CUSTOMERS)) {
-            catalog.buildTable(CUSTOMERS, CUSTOMERS_SCHEMA)
+        if (!catalog.tableExists(id)) {
+            catalog.buildTable(id, schema)
                     .withPartitionSpec(PartitionSpec.unpartitioned())
                     .withProperty(TableProperties.FORMAT_VERSION, "2")
                     .create();
         }
-        return catalog.loadTable(CUSTOMERS);
+        return catalog.loadTable(id);
     }
 
     /** Writes one customer row to a new Parquet file, then commits it to the table. */
@@ -103,5 +125,33 @@ public class TableWriter {
 
         DataFile dataFile = writer.toDataFile();
         table.newAppend().appendFile(dataFile).commit();
+    }
+
+    /**
+     * Writes many rows to one Parquet file, then makes one Iceberg commit for it.
+     * Every row must match table.schema(). An empty list writes nothing.
+     */
+    public void writeBatch(Table table, List<GenericRecord> rows) throws IOException {
+        if (rows.isEmpty()) {
+            return;
+        }
+        String path = table.location() + "/data/" + UUID.randomUUID() + ".parquet";
+        OutputFile file = table.io().newOutputFile(path);
+
+        DataWriter<GenericRecord> writer = Parquet.writeData(file)
+                .schema(table.schema())
+                .createWriterFunc(GenericParquetWriter::create)
+                .overwrite()
+                .withSpec(PartitionSpec.unpartitioned())
+                .build();
+        try {
+            for (GenericRecord row : rows) {
+                writer.write(row);
+            }
+        } finally {
+            writer.close();
+        }
+
+        table.newAppend().appendFile(writer.toDataFile()).commit();
     }
 }
