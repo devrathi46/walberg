@@ -4,3 +4,4 @@
 consumer/.gradle/
 consumer/build/
 .venv/
+consumer/bin/
